@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cloud Expense Tracker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f7f5f2;
+      --text: #2c2c2c;
+      --accent: #e4572e;
+      --table-header: #dcd7cd;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 2rem;
+      line-height: 1.6;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.8rem;
+      margin-bottom: 2rem;
+      font-weight: 600;
+    }
+
+    .table-container {
+      max-width: 900px;
+      margin: auto;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+
+    th, td {
+      padding: 0.75rem 1rem;
+      border: 1px solid #e1dfdb;
+      text-align: left;
+    }
+
+    th {
+      background: var(--table-header);
+      font-weight: 600;
+    }
+
+    tr:nth-child(even) {
+      background: #f1efec;
+    }
+
+    .loading {
+      text-align: center;
+      font-size: 1rem;
+      color: #777;
+      margin-top: 2rem;
+    }
+
+    @media (max-width: 600px) {
+      table {
+        font-size: 0.85rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>📊 Cloud Expense Overview</h1>
+
+  <div class="table-container">
+    <div id="loader" class="loading">データを読み込んでいます...</div>
+    <table id="costTable" style="display: none;">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Total Cost (USD)</th>
+          <th>Service Breakdown</th>
+        </tr>
+      </thead>
+      <tbody id="costBody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const API_URL = 'https://6vcqz6ds55.execute-api.ap-south-1.amazonaws.com/cost-history';
+
+    fetch(API_URL)
+      .then(response => response.json())
+      .then(data => {
+        const table = document.getElementById("costTable");
+        const tbody = document.getElementById("costBody");
+        const loader = document.getElementById("loader");
+        loader.style.display = "none";
+        table.style.display = "table";
+
+        data.forEach(entry => {
+          const row = document.createElement("tr");
+
+          const dateCell = document.createElement("td");
+          dateCell.textContent = entry.date;
+          row.appendChild(dateCell);
+
+          const totalCostCell = document.createElement("td");
+          totalCostCell.textContent = `$${entry.totalCost.toFixed(4)}`;
+          row.appendChild(totalCostCell);
+
+          const breakdownCell = document.createElement("td");
+          breakdownCell.innerHTML = Object.entries(entry.serviceBreakdown || {})
+            .map(([k, v]) => `${k}: $${v.toFixed(4)}`)
+            .join("<br>");
+          row.appendChild(breakdownCell);
+
+          tbody.appendChild(row);
+        });
+      })
+      .catch(err => {
+        document.getElementById("loader").textContent = "読み込みに失敗しました。";
+        console.error("Error fetching cost data:", err);
+      });
+  </script>
+</body>
+</html>
